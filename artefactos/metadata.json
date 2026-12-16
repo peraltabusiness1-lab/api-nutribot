@@ -1,0 +1,107 @@
+{
+  "modelo": "Gradient Boosting",
+  "features_num": [
+    "ages",
+    "height",
+    "weight",
+    "has_diabetes",
+    "has_acne",
+    "has_hypertension",
+    "has_heart_disease",
+    "has_kidney_disease",
+    "has_weight_gain"
+  ],
+  "features_cat": [
+    "gender",
+    "activity_level",
+    "dietary_preference"
+  ],
+  "targets": [
+    "daily_calorie_target",
+    "protein",
+    "carbohydrates",
+    "fat"
+  ],
+  "derivados": {
+    "sodium": [
+      "protein",
+      0.2
+    ],
+    "sugar": [
+      "carbohydrates",
+      0.5
+    ],
+    "fiber": [
+      "carbohydrates",
+      0.12
+    ]
+  },
+  "condiciones": [
+    "Diabetes",
+    "Acne",
+    "Hypertension",
+    "Heart Disease",
+    "Kidney Disease",
+    "Weight Gain"
+  ],
+  "categorias": {
+    "gender": [
+      "Female",
+      "Male"
+    ],
+    "activity_level": [
+      "Extremely Active",
+      "Lightly Active",
+      "Moderately Active",
+      "Sedentary",
+      "Very Active"
+    ],
+    "dietary_preference": [
+      "Omnivore",
+      "Pescatarian",
+      "Vegan",
+      "Vegetarian"
+    ]
+  },
+  "rangos": {
+    "ages": [
+      18.0,
+      79.0
+    ],
+    "height": [
+      150.0,
+      200.0
+    ],
+    "weight": [
+      48.0,
+      119.0
+    ]
+  },
+  "metricas_test": [
+    {
+      "target": "daily_calorie_target",
+      "MAE": 341.0632,
+      "RMSE": 429.1315,
+      "R2": 0.4384
+    },
+    {
+      "target": "protein",
+      "MAE": 26.2344,
+      "RMSE": 32.985,
+      "R2": 0.6055
+    },
+    {
+      "target": "carbohydrates",
+      "MAE": 45.16,
+      "RMSE": 58.4553,
+      "R2": 0.3447
+    },
+    {
+      "target": "fat",
+      "MAE": 10.3131,
+      "RMSE": 13.2427,
+      "R2": 0.6141
+    }
+  ],
+  "r2_medio_test": 0.5006913928538121
+}
