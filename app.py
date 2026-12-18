@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import threading
 import time
 from collections import defaultdict, deque
@@ -123,7 +124,7 @@ def calcular(p: Perfil) -> dict:
     return {k: round(v, 1) for k, v in res.items()}
 
 
-def buscar_menu(p: PerfilMenu) -> dict:
+def buscar_menus(p: PerfilMenu, n: int = 1) -> list:
     m = menus[menus["dietary_preference"] == p.preferencia_dietetica]
     if m.empty:
         m = menus
@@ -133,10 +134,18 @@ def buscar_menu(p: PerfilMenu) -> dict:
         enf = {x.strip() for x in str(r["disease"]).split(",")}
         return -len(enf ^ act) + 0.5 * (r["gender"] == p.genero) + 0.5 * (r["activity_level"] == p.nivel_actividad)
 
-    r = m.loc[m.apply(puntos, axis=1).idxmax()]
-    t = lambda c: TRAD.get(r.get(c), r.get(c))
-    return {"desayuno": t("breakfast_suggestion"), "almuerzo": t("lunch_suggestion"),
-            "cena": t("dinner_suggestion"), "snack": t("snack_suggestion")}
+    m = m.assign(_p=m.apply(puntos, axis=1)).sort_values("_p", ascending=False, kind="stable")
+    m = m.drop_duplicates(subset=["lunch_suggestion", "dinner_suggestion"])
+    cols = ["breakfast_suggestion", "lunch_suggestion", "dinner_suggestion", "snack_suggestion"]
+    out = []
+    for _, r in m.head(n).iterrows():
+        v = [TRAD.get(r[c], r[c]) for c in cols]
+        out.append({"desayuno": v[0], "almuerzo": v[1], "cena": v[2], "snack": v[3]})
+    return out
+
+
+def buscar_menu(p: PerfilMenu) -> dict:
+    return buscar_menus(p, 1)[0]
 
 
 # ------------------------------------------------------------------ API
@@ -188,6 +197,10 @@ HERRAMIENTAS = [
         "name": "sugerir_menu",
         "description": "Devuelve un menú de ejemplo de un día (desayuno, almuerzo, cena y snack) del conjunto de datos. Solo lectura.",
         "parameters": _esquema({})}},
+    {"type": "function", "function": {
+        "name": "sugerir_menu_semanal",
+        "description": "Devuelve hasta 7 menús de un día distintos del conjunto de datos, para armar un menú semanal de ejemplo. Solo lectura.",
+        "parameters": _esquema({})}},
 ]
 
 
@@ -198,15 +211,26 @@ def ejecutar_herramienta(nombre, args):
                        genero=args.get("genero"), nivel_actividad=args.get("nivel_actividad"),
                        preferencia_dietetica=args.get("preferencia_dietetica"), condiciones=args.get("condiciones", []))
             return {"metas": calcular(p), "nota": NOTA}
-        if nombre == "sugerir_menu":
+        if nombre in ("sugerir_menu", "sugerir_menu_semanal"):
             p = PerfilMenu(genero=args.get("genero"), nivel_actividad=args.get("nivel_actividad"),
                            preferencia_dietetica=args.get("preferencia_dietetica"), condiciones=args.get("condiciones", []))
-            return {"menu": buscar_menu(p), "nota": "Menú de ejemplo ilustrativo, no es una prescripción."}
+            if nombre == "sugerir_menu":
+                return {"menu": buscar_menu(p), "nota": "Menú de ejemplo ilustrativo, no es una prescripción."}
+            dias = buscar_menus(p, 7)
+            return {"menus_por_dia": dias, "cantidad": len(dias),
+                    "nota": "Menús de ejemplo del conjunto de datos, no ajustados a las calorías ni a los macros de la persona. No son una prescripción."}
         return {"error": "Herramienta desconocida."}
     except ValidationError:
         return {"error": "Datos inválidos o fuera de rango (edad 18-79, peso 48-119 kg, altura 150-200 cm). Pide al usuario que los revise."}
     except Exception:
         return {"error": "No se pudo calcular. Pide al usuario que revise los datos."}
+
+
+def limpiar(texto):
+    # el sitio muestra texto plano: se quitan negritas, encabezados y viñetas de Markdown
+    texto = re.sub(r"[*_`#]+", "", texto)
+    texto = re.sub(r"(?m)^\s*[•·]\s*", "- ", texto)
+    return texto.strip()
 
 
 def leer_instrucciones():
@@ -221,7 +245,7 @@ def leer_instrucciones():
 
 class Mensaje(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(min_length=1, max_length=500)
+    content: str = Field(min_length=1, max_length=4000)
 
 
 class Consulta(BaseModel):
@@ -236,6 +260,8 @@ def agente(consulta: Consulta, request: Request):
         raise HTTPException(503, "El agente no está configurado.")
     if consulta.mensajes[-1].role != "user":
         raise HTTPException(422, "El último mensaje debe ser del usuario.")
+    if any(m.role == "user" and len(m.content) > 500 for m in consulta.mensajes):
+        raise HTTPException(422, "Cada mensaje del usuario puede tener hasta 500 caracteres.")
     controlar(lim_agente, request, "El agente alcanzó su límite diario. Vuelve mañana.")
 
     msgs = [{"role": "system", "content": leer_instrucciones()}] + [m.model_dump() for m in consulta.mensajes]
@@ -244,10 +270,11 @@ def agente(consulta: Consulta, request: Request):
         cliente = OpenAI(api_key=GROQ_API_KEY, base_url="https://api.groq.com/openai/v1", timeout=30)
         for _ in range(MAX_PASOS):
             r = cliente.chat.completions.create(model=MODELO_LLM, messages=msgs, tools=HERRAMIENTAS,
-                                                temperature=0.3, max_tokens=800, extra_body=extra)
+                                                temperature=0.3, max_tokens=1500, extra_body=extra)
             m = r.choices[0].message
             if not m.tool_calls:
-                return {"respuesta": (m.content or "").strip() or "No pude generar una respuesta. Intenta reformular tu pregunta."}
+                texto = limpiar(m.content or "")
+                return {"respuesta": texto or "No pude generar una respuesta. Intenta reformular tu pregunta."}
             msgs.append({"role": "assistant", "content": m.content or "", "tool_calls": [
                 {"id": c.id, "type": "function", "function": {"name": c.function.name, "arguments": c.function.arguments}}
                 for c in m.tool_calls]})
