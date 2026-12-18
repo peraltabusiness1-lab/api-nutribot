@@ -1,6 +1,6 @@
 NutriBot
 Asistente educativo de nutrición que combina un modelo de machine learning entrenado desde cero, un agente conversacional con IA generativa y una solución web publicada.
-Proyecto final de Machine Learning e IA generativa · Autora: [COMPLETAR: tu nombre] · [COMPLETAR: curso o institución]
+Proyecto final de Machine Learning e IA generativa ·
 Sitio web: https://web-nutribot.onrender.com
 API y documentación: https://api-nutribot.onrender.com/docs
 Repositorio del sitio: https://github.com/peraltabusiness1-lab/web-nutribot
@@ -52,7 +52,7 @@ flowchart LR
     SE --> W2
 ```
 El modelo de machine learning
-Datos. 1.698 registros y 19 columnas, de datos sintéticos (adultos de 18 a 79 años, 150 a 200 cm y 48 a 119 kg). Fuente de referencia: https://www.kaggle.com/code/maicolab/daily-nutrition-analysis-es [COMPLETAR: enlace directo al dataset].
+Datos. 1.698 registros y 19 columnas, de datos sintéticos (adultos de 18 a 79 años, 150 a 200 cm y 48 a 119 kg). Fuente de referencia: https://www.kaggle.com/code/maicolab/daily-nutrition-analysis-es
 Hallazgos del análisis exploratorio que cambiaron el diseño
 `calories` coincide exactamente con 4·proteína + 4·carbohidratos + 9·grasa (error de 0,0 kcal), por lo que se excluyó como objetivo.
 `sodium`, `sugar` y `fiber` son múltiplos fijos de `protein` (0,2) y `carbohydrates` (0,5 y 0,12). Se entrenaron solo 4 objetivos independientes y las otras 3 variables se calculan con esas razones.
