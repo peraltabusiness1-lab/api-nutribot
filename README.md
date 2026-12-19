@@ -52,6 +52,7 @@ flowchart LR
     SE --> W2
 ```
 El modelo de machine learning
+"El análisis completo y el entrenamiento están en la carpeta Notebook/
 Datos. 1.698 registros y 19 columnas, de datos sintéticos (adultos de 18 a 79 años, 150 a 200 cm y 48 a 119 kg). Fuente de referencia: https://www.kaggle.com/code/maicolab/daily-nutrition-analysis-es
 Hallazgos del análisis exploratorio que cambiaron el diseño
 `calories` coincide exactamente con 4·proteína + 4·carbohidratos + 9·grasa (error de 0,0 kcal), por lo que se excluyó como objetivo.
