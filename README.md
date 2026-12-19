@@ -102,13 +102,18 @@ Estructura del repositorio
 ```
 api-nutribot/
 ├── app.py              API FastAPI: /predecir, /agente y lógica del agente
+├── notebook/
+│   └── NutriBot_Entrenamiento_v2.ipynb   entrenamiento y análisis exploratorio
+    └── traducciones\_menu.json
+    └── traducciones\_menu.py
 ├── requirements.txt    dependencias con versiones fijas
 ├── README.md
 └── artefactos/
     ├── modelo\_nutricion.joblib
     ├── metadata.json
     ├── menus.csv
-    └── traducciones\_menu.json
+    ├── traducciones\_menu.json
+    
 ```
 Cómo ejecutarlo en tu equipo
 ```bash
