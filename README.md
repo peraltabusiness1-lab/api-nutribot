@@ -102,9 +102,8 @@ Estructura del repositorio
 ```
 api-nutribot/
 ├── app.py              API FastAPI: /predecir, /agente y lógica del agente
-├── notebook/
+├── Notebook/
 │   └── NutriBot_Entrenamiento_v2.ipynb   entrenamiento y análisis exploratorio
-    └── traducciones\_menu.json
     └── traducciones\_menu.py
 ├── requirements.txt    dependencias con versiones fijas
 ├── README.md
